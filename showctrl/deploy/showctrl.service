@@ -4,8 +4,8 @@ After=network.target
 
 [Service]
 Type=simple
-User=lewis
-WorkingDirectory=/media/lewis/Seagate Portable Drive/Github/Light-Show-Control-Software
+User=fpp
+WorkingDirectory=/home/fpp/light-show-control
 ExecStart=/usr/bin/python3 -m showctrl
 Restart=always
 RestartSec=5
