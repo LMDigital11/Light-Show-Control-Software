@@ -114,9 +114,9 @@ class ShowController:
 
 async def main() -> None:
     """Entry point."""
-    # Ensure config directories exist
-    Path("/etc/showctrl").mkdir(parents=True, exist_ok=True)
-    Path("/opt/showctrl/firmware").mkdir(parents=True, exist_ok=True)
+    # Ensure config directories exist (use user-writable paths)
+    Path("/home/fpp/.config/showctrl").mkdir(parents=True, exist_ok=True)
+    Path("/home/fpp/light-show-control/firmware").mkdir(parents=True, exist_ok=True)
 
     controller = ShowController(settings)
 
