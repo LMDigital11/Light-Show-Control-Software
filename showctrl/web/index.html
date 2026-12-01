@@ -49,8 +49,11 @@
             --border: #334155;
         }
 
-        body {
+        * {
             font-family: 'Inter', sans-serif;
+        }
+
+        body {
             background-color: var(--bg);
             color: var(--fg);
             min-height: 100vh;
@@ -85,11 +88,11 @@
         }
 
         .input-field {
-            @apply rounded-md border border-border px-3 py-2 text-sm bg-white/50 text-white placeholder-gray-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 disabled:bg-gray-600/30;
+            @apply rounded-md border border-border px-3 py-2 text-sm bg-white/50 text-white placeholder-gray/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 disabled:bg-gray-600/30;
         }
 
         .select-field {
-            @apply rounded-md border border-border px-3 py-2 text-sm bg-white/50 text-white placeholder-gray-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 appearance-none cursor-pointer bg-white/50 pr-10;
+            @apply rounded-md border border-border px-3 py-2 text-sm bg-white/50 text-white placeholder-gray/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 appearance-none cursor-pointer bg-white/50 pr-10;
         }
 
         .badge {
@@ -112,16 +115,18 @@
             @apply rounded-full w-2 h-2 mr-1.5;
         }
 
-        .status-on {
-            @apply bg-success-500;
+        .status-on { @apply bg-success-500; }
+        .status-off { @apply bg-danger-500; }
+        .status-unknown { @apply bg-warning-500; }
+
+        /* Flash progress pulse */
+        .progress-pulse {
+            animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
         }
 
-        .status-off {
-            @apply bg-danger-500;
-        }
-
-        .status-unknown {
-            @apply bg-warning-500;
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
         }
 
         /* Reduced motion */
@@ -133,6 +138,7 @@
         }
     </style>
 </head>
+
 <body class="min-h-screen">
 
     <!-- Header -->
@@ -160,14 +166,36 @@
                         <i class="fa-solid fa-sun text-xs hidden" id="sunIcon"></i>
                     </button>
 
-                    <!-- Settings gear -->
-                    <button 
-                        class="p-2 rounded-md hover:bg-gray-100 dark:hover:bg-gray-700"
-                        id="settingsBtn"
-                        aria-label="Settings"
-                    >
-                        <i class="fa-solid fa-gear"></i>
-                    </button>
+                    <!-- Settings -->
+                    <div id="settingsMenu" class="hidden rounded-md bg-white/10 p-3 text-sm border border-white/20">
+                        <button class="w-full text-left pb-2 border-b border-white/10 mb-2" aria-label="Show settings">
+                            <i class="fa-solid fa-cog mr-2 text-muted"></i>Settings
+                        </button>
+                        
+                        <div class="space-y-2 text-sm">
+                            <button 
+                                id="themeLightBtn"
+                                class="w-full text-left py-2 hover:bg-white/20 rounded-md"
+                                aria-label="Light mode"
+                            >
+                                <i class="fa-solid fa-sun mr-2 text-xs text-accent"></i> Light Mode
+                            </button>
+                            <button 
+                                id="themeDarkBtn"
+                                class="w-full text-left py-2 hover:bg-white/20 rounded-md"
+                                aria-label="Dark mode"
+                            >
+                                <i class="fa-solid fa-moon mr-2 text-xs text-accent"></i> Dark Mode
+                            </button>
+                            <button 
+                                id="themeSystemBtn"
+                                class="w-full text-left py-2 hover:bg-white/20 rounded-md"
+                                aria-label="System mode"
+                            >
+                                <i class="fa-solid fa-mobile-screen-button mr-2 text-xs text-accent"></i> System Default
+                            </button>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -187,43 +215,59 @@
             </div>
         </div>
 
-        <!-- Devices Card -->
-        <div class="card mb-4 rounded-xl border">
-            <div class="flex items-center justify-between">
-                <h2 class="text-lg font-semibold">Devices</h2>
-                <button 
-                    class="btn-secondary text-sm flex items-center gap-1"
-                    hx-get="/api/devices"
-                    hx-trigger="click"
-                    hx-target="#deviceList"
-                    aria-label="Refresh device list"
-                >
-                    <i class="fa-solid fa-refresh"></i> Refresh
-                </button>
-            </div>
-            <div class="mt-3" id="deviceList">
-                <!-- Loaded by JS -->
-            </div>
-        </div>
-
         <!-- MCU Manager Card -->
         <div class="card mb-4 rounded-xl border">
             <div class="flex items-center justify-between">
                 <h2 class="text-lg font-semibold">MCU Manager</h2>
             </div>
             <div class="mt-3 space-y-3">
-                <!-- Transport Manager -->
+                <!-- MCU Selection -->
                 <div>
-                    <h3 class="text-sm font-medium text-muted mb-2">Transports</h3>
-                    <div id="transportList">
-                        <!-- Loaded by JS -->
+                    <h3 class="text-sm font-medium text-muted mb-2">MCU Configuration</h3>
+                    <div class="grid grid-cols-2 gap-2 mb-3">
+                        <select id="mcuTypeSelect" class="select-field" disabled>
+                            <option value="">Select MCU type</option>
+                            <option value="esp32">ESP32</option>
+                            <option value="esp32-s2">ESP32-S2</option>
+                            <option value="esp32-s3">ESP32-S3</option>
+                            <option value="esp32-c3">ESP32-C3</option>
+                            <option value="rp2040">RP2040</option>
+                            <option value="rp2350">RP2350</option>
+                        </select>
+                        <select id="mcuPortSelect" class="select-field" disabled>
+                            <option value="">Select port (auto-detect)</option>
+                        </select>
+                    </div>
+                    <div class="flex gap-2">
+                        <button 
+                            id="detectMcuBtn"
+                            class="btn-secondary text-xs"
+                            disabled
+                            title="Detect connected MCUs on USB"
+                        >
+                            <i class="fa-solid fa-magnifying-glass"></i> Detect
+                        </button>
+                        <button 
+                            id="flashModeBtn"
+                            class="btn-secondary text-xs"
+                            title="Set as ESP-NOW sender"
+                        >
+                            <i class="fa-solid fa-wifi"></i> Sender
+                        </button>
+                        <button 
+                            id="flashModeBtn2"
+                            class="btn-secondary text-xs hidden"
+                            title="Set as ESP-NOW receiver"
+                        >
+                            <i class="fa-solid fa-receive"></i> Receiver
+                        </button>
                     </div>
                 </div>
 
                 <!-- Flash Manager -->
                 <div>
                     <h3 class="text-sm font-medium text-muted mb-2">Firmware Flash</h3>
-                    <p class="text-xs text-muted mb-2">Upload firmware, select port and method.</p>
+                    <p class="text-xs text-muted mb-2">Select firmware file and click Flash.</p>
                     <div class="space-y-2">
                         <input 
                             type="file" 
@@ -232,10 +276,10 @@
                             accept=".bin,.uf2,.hex,.elf"
                         >
                         <div class="flex gap-2">
-                            <select id="portSelect" class="select-field flex-1" disabled>
+                            <select id="flashPortSelect" class="select-field flex-1" disabled>
                                 <option value="">Select port (auto-detect)</option>
                             </select>
-                            <select id="methodSelect" class="select-field w-32" disabled>
+                            <select id="flashMethodSelect" class="select-field w-32" disabled>
                                 <option value="auto">Auto</option>
                                 <option value="esptool">esptool</option>
                                 <option value="uf2">UF2 (RP2040)</option>
@@ -250,6 +294,19 @@
                         </div>
                         <div id="flashOutput" class="text-xs text-muted"></div>
                     </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Live Control Card -->
+        <div class="card rounded-xl border">
+            <div class="flex items-center justify-between">
+                <h2 class="text-lg font-semibold">Live Control</h2>
+            </div>
+            <div class="mt-3 grid grid-cols-2 gap-3" id="controlGrid">
+                <div class="col-span-2 text-center text-muted text-sm">
+                    <i class="fa-solid fa-handshake text-lg mb-2"></i>
+                    <p>Select MCU and device type to enable live control</p>
                 </div>
             </div>
         </div>
@@ -291,16 +348,6 @@
             </div>
         </div>
 
-        <!-- Live Control -->
-        <div class="card rounded-xl border">
-            <div class="flex items-center justify-between">
-                <h2 class="text-lg font-semibold">Live Control</h2>
-            </div>
-            <div class="mt-3 grid grid-cols-2 gap-3">
-                <!-- Buttons will be generated by JS -->
-            </div>
-        </div>
-
     </main>
 
     <!-- Theme Script -->
@@ -309,23 +356,58 @@
         const themeToggle = document.getElementById('themeToggle');
         const moonIcon = document.getElementById('moonIcon');
         const sunIcon = document.getElementById('sunIcon');
+        const themeLightBtn = document.getElementById('themeLightBtn');
+        const themeDarkBtn = document.getElementById('themeDarkBtn');
+        const themeSystemBtn = document.getElementById('themeSystemBtn');
+        const settingsMenu = document.getElementById('settingsMenu');
 
         // Check for saved theme preference or system preference
         const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
         const savedTheme = localStorage.getItem('showctrl-theme');
 
-        if (savedTheme === 'dark' || (!savedTheme && prefersDark)) {
-            document.body.setAttribute('data-theme', 'dark');
-            moonIcon.classList.add('hidden');
-            sunIcon.classList.remove('hidden');
+        function setTheme(isDark) {
+            document.body.setAttribute('data-theme', isDark ? 'dark' : 'light');
+            localStorage.setItem('showctrl-theme', isDark ? 'dark' : 'light');
+            moonIcon.classList.toggle('hidden', !isDark);
+            sunIcon.classList.toggle('hidden', isDark);
         }
 
+        // Initialize theme
+        if (savedTheme === 'dark' || (!savedTheme && prefersDark)) {
+            setTheme(true);
+        } else {
+            setTheme(false);
+        }
+
+        // Theme toggle button
         themeToggle.addEventListener('click', () => {
             const isDark = document.body.getAttribute('data-theme') === 'dark';
-            document.body.setAttribute('data-theme', isDark ? 'light' : 'dark');
-            localStorage.setItem('showctrl-theme', isDark ? 'light' : 'dark');
-            moonIcon.classList.toggle('hidden');
-            sunIcon.classList.toggle('hidden');
+            setTheme(isDark);
+        });
+
+        // Light mode button
+        themeLightBtn.addEventListener('click', () => setTheme(false));
+        // Dark mode button
+        themeDarkBtn.addEventListener('click', () => setTheme(true));
+        // System mode button
+        themeSystemBtn.addEventListener('click', () => {
+            document.body.removeAttribute('data-theme');
+            localStorage.removeItem('showctrl-theme');
+            moonIcon.classList.add('hidden');
+            sunIcon.classList.remove('hidden');
+        });
+
+        // Settings menu toggle
+        settingsMenu.parentElement.addEventListener('click', (e) => {
+            e.stopPropagation();
+            settingsMenu.classList.toggle('hidden');
+        });
+
+        // Close settings when clicking outside
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('#settingsMenu') && !e.target.closest('#settingsMenu')?.parentElement?.is('#settingsMenu')) {
+                settingsMenu.classList.add('hidden');
+            }
         });
     </script>
 
@@ -337,6 +419,14 @@
             playing: false,
             currentFile: '',
             mode: 'listen'
+        };
+
+        // MCU state tracking
+        let mcuState = {
+            type: null,
+            port: null,
+            flashMode: 'none', // 'none', 'sender', 'receiver'
+            connected: false
         };
 
         // Auto-refresh devices
@@ -380,6 +470,134 @@
             }
         }
 
+        // Detect MCUs on USB
+        async function detectMCUs() {
+            try {
+                const resp = await fetch('/api/mcu/detect');
+                const data = await resp.json();
+                
+                const portSelect = document.getElementById('mcuPortSelect');
+                portSelect.innerHTML = '<option value="">Select port (auto-detect)</option>';
+                
+                if (!data.mcus || data.mcus.length === 0) {
+                    portSelect.innerHTML = '<option value="">No MCUs detected on USB</option>';
+                    portSelect.disabled = true;
+                    document.getElementById('detectMcuBtn').disabled = false;
+                    return;
+                }
+
+                portSelect.disabled = false;
+                data.mcus.forEach(mcu => {
+                    const opt = document.createElement('option');
+                    opt.value = mcu.port;
+                    opt.textContent = `${mcu.port} (${mcu.type})`;
+                    portSelect.appendChild(opt);
+                });
+
+                // Auto-select first MCU
+                if (data.mcus.length === 1) {
+                    portSelect.selectedIndex = 1;
+                    mcuState.port = data.mcus[0].port;
+                    mcuState.type = data.mcus[0].type;
+                    updateMCUStatus();
+                }
+            } catch (e) {
+                console.error('MCU detect error:', e);
+            }
+        }
+
+        // Update MCU status display
+        function updateMCUStatus() {
+            const typeSelect = document.getElementById('mcuTypeSelect');
+            const portSelect = document.getElementById('mcuPortSelect');
+            
+            if (mcuState.type) {
+                typeSelect.value = mcuState.type;
+                typeSelect.disabled = true;
+            }
+            if (mcuState.port) {
+                portSelect.value = mcuState.port;
+                portSelect.disabled = true;
+            }
+        }
+
+        // Set flash mode (sender/receiver)
+        function setFlashMode(mode) {
+            mcuState.flashMode = mode;
+            
+            const senderBtn = document.getElementById('flashModeBtn');
+            const receiverBtn = document.getElementById('flashModeBtn2');
+            
+            if (mode === 'sender') {
+                senderBtn.classList.remove('hidden');
+                receiverBtn.classList.add('hidden');
+            } else if (mode === 'receiver') {
+                senderBtn.classList.add('hidden');
+                receiverBtn.classList.remove('hidden');
+            } else {
+                senderBtn.classList.add('hidden');
+                receiverBtn.classList.add('hidden');
+            }
+        }
+
+        // Flash firmware
+        async function flashFirmware() {
+            const fwFile = document.getElementById('fwFile').files[0];
+            const port = document.getElementById('flashPortSelect').value;
+            const method = document.getElementById('flashMethodSelect').value;
+
+            if (!fwFile) {
+                showFlashOutput('Please select a firmware file first', 'error');
+                return;
+            }
+
+            if (!port) {
+                showFlashOutput('Please select a port first', 'error');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('firmware_path', fwFile.name);
+            formData.append('port', port);
+            formData.append('method', method);
+
+            try {
+                const resp = await fetch('/api/mcu/flash', {
+                    method: 'POST',
+                    body: formData
+                });
+                const result = await resp.json();
+                
+                if (result.success) {
+                    showFlashOutput(`Flashing successful: ${result.output || ''}`, 'success');
+                    // Auto-detect after flash
+                    setTimeout(detectMCUs, 1000);
+                } else {
+                    showFlashOutput(`Flash failed: ${result.message || 'Unknown error'}`, 'error');
+                }
+            } catch (e) {
+                console.error('Flash error:', e);
+                showFlashOutput('Flash request failed', 'error');
+            }
+        }
+
+        function showFlashOutput(msg, type) {
+            const container = document.getElementById('flashOutput');
+            const cls = type === 'success' ? 'badge-success' : 'badge-danger';
+            container.innerHTML = `<span class="badge ${cls}">${msg}</span>`;
+        }
+
+        // Refresh devices via HTMX
+        htmx.on('refreshDevices', async () => {
+            try {
+                const resp = await fetch('/api/devices');
+                const data = await resp.json();
+                renderDevices(data.devices);
+            } catch (e) {
+                console.error('Device load error:', e);
+            }
+        });
+
         // Render device list
         function renderDevices(devices) {
             const container = document.getElementById('deviceList');
@@ -409,7 +627,7 @@
                                 class="btn-secondary text-xs py-1 px-2 rounded"
                                 title="Toggle ${kindLabel}"
                                 hx-post="/api/devices/${dev.name}/relay"
-                                hx-trigger:click
+                                hx-trigger="click"
                                 hx-vals='{"state": true, "fade_ms": 0}'
                                 hx-target='.${dev.name}-state'
                             >
@@ -419,7 +637,7 @@
                                 class="btn-secondary text-xs py-1 px-2 rounded"
                                 title="Toggle ${kindLabel}"
                                 hx-post="/api/devices/${dev.name}/relay"
-                                hx-trigger:click
+                                hx-trigger="click"
                                 hx-vals='{"state": false, "fade_ms": 0}'
                                 hx-target='.${dev.name}-state'
                             >
@@ -432,24 +650,24 @@
             container.innerHTML = html;
         }
 
-        // Load devices via HTMX
-        htmx.on('refreshDevices', async () => {
-            try {
-                const resp = await fetch('/api/devices');
-                const data = await resp.json();
-                renderDevices(data.devices);
-            } catch (e) {
-                console.error('Device load error:', e);
-            }
-        });
-
         // Live control button generator
         function renderControlButtons() {
-            const container = document.querySelector('.grid-cols-2');
+            const container = document.getElementById('controlGrid');
             if (!container) return;
 
-            // Get registered device kinds
-            const kinds = ['relay', 'servo', 'led', 'dmx'];
+            // Show info if no MCU selected
+            if (!mcuState.type || !mcuState.port) {
+                container.innerHTML = `
+                    <div class="col-span-2 text-center text-muted text-sm">
+                        <i class="fa-solid fa-handshake text-lg mb-2"></i>
+                        <p>Select MCU type and port in MCU Manager to enable live control</p>
+                    </div>
+                `;
+                return;
+            }
+
+            // Generate buttons based on device kind
+            const kinds = ['relay', 'servo', 'led'];
 
             let html = '';
             kinds.forEach(kind => {
@@ -457,13 +675,76 @@
                     <div class="col-span-2">
                         <h3 class="text-sm font-medium text-muted mb-3">${kind === 'relay' ? 'Relay' :
                               kind === 'servo' ? 'Servo' :
-                              kind === 'led' ? 'LED Color' :
-                              kind === 'dmx' ? 'DMX' : kind} Control</h3>
+                              kind === 'led' ? 'LED Color' : kind} Control</h3>
+                        <div class="flex gap-2">
+                            <button 
+                                class="btn-secondary flex-1 py-2 rounded text-sm"
+                                hx-post="/api/devices/${mcuState.type}/${kind}"
+                                hx-trigger="click"
+                                aria-label="Turn on/off ${kind}"
+                            >
+                                <i class="fa-solid fa-power-on"></i> On
+                            </button>
+                            <button 
+                                class="btn-secondary flex-1 py-2 rounded text-sm"
+                                hx-post="/api/devices/${mcuState.type}/${kind}"
+                                hx-trigger="click"
+                                hx-vals='{"state": false}'
+                                aria-label="Turn off ${kind}"
+                            >
+                                <i class="fa-solid fa-power-off"></i> Off
+                            </button>
+                        </div>
                     </div>
                 `;
             });
+
             container.innerHTML = html;
         }
+
+        // Initialize control buttons on load
+        htmx.on('Load', renderControlButtons);
+
+        // MCU type change handler
+        document.getElementById('mcuTypeSelect').addEventListener('change', (e) => {
+            mcuState.type = e.target.value ? e.target.value : null;
+            const portSelect = document.getElementById('mcuPortSelect');
+            const portValue = portSelect.value;
+            
+            // Re-enable port select when type changes
+            portSelect.disabled = false;
+            
+            // If there's a saved port, keep it, otherwise clear
+            if (!portValue && mcuState.port) {
+                portSelect.value = mcuState.port;
+            }
+            
+            renderControlButtons();
+        });
+
+        // MCU port change handler
+        document.getElementById('mcuPortSelect').addEventListener('change', (e) => {
+            mcuState.port = e.target.value ? e.target.value : null;
+            renderControlButtons();
+        });
+
+        // Flash mode buttons
+        document.getElementById('flashModeBtn').addEventListener('click', () => setFlashMode('sender'));
+        document.getElementById('flashModeBtn2').addEventListener('click', () => setFlashMode('receiver'));
+
+        // Flash button
+        document.getElementById('flashBtn').addEventListener('click', flashFirmware);
+
+        // MCU detect button
+        document.getElementById('detectMcuBtn').addEventListener('click', detectMCUs);
+
+        // Firmware file change - enable port select
+        document.getElementById('fwFile').addEventListener('change', (e) => {
+            const portSelect = document.getElementById('flashPortSelect');
+            portSelect.disabled = false;
+            const defaultOpt = portSelect.querySelector('option[value=""]');
+            if (defaultOpt) defaultOpt.disabled = e.target.files.length === 0;
+        });
     </script>
 </body>
 </html>

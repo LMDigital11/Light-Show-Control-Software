@@ -174,7 +174,8 @@ class USBTransport(Transport):
 
             frame = Frame.decode(frame_data)
             if frame:
-                await self._rx_queue.put(frame)
+                # Schedule the put as a task since we're in sync context
+                asyncio.create_task(self._rx_queue.put(frame))
             else:
                 logger.debug(f"Invalid frame on {self._port}: {frame_data.hex()}")
 

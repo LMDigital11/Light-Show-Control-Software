@@ -17,6 +17,7 @@ logger = logging.getLogger(__name__)
 def _create_reuse_socket(port: int, bind: str) -> socket.socket:
     """Create a UDP socket with SO_REUSEPORT enabled."""
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    # Set options BEFORE bind
     sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
     # SO_REUSEPORT allows multiple processes to bind to same port (Linux 3.9+)
     try:
@@ -171,7 +172,10 @@ class MultiSyncListener:
 
     @property
     def last_sync_age(self) -> float:
-        return time.time() - self._last_sync_time if self._last_sync_time else float("inf")
+        if not self._last_sync_time:
+            return 0.0
+        age = time.time() - self._last_sync_time
+        return age if age > 0 else 0.0
 
 
 class _MultiSyncProtocol(asyncio.DatagramProtocol):
