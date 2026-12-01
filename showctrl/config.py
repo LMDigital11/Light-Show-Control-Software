@@ -22,6 +22,14 @@ class MCPConfig(BaseSettings):
         ]
     )
 
+    @field_validator("usb_vid_pid_allowlist", mode="before")
+    @classmethod
+    def _parse_vid_pid_allowlist(cls, v):
+        """Parse comma-separated string or list from env var."""
+        if isinstance(v, str):
+            return [s.strip() for s in v.split(",") if s.strip()]
+        return v
+
     # ESP-NOW settings
     espnow_enabled: bool = True
     espnow_interface: str = "wlan0"  # or "wlan1" for separate radio
