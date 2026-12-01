@@ -1,0 +1,47 @@
+[project]
+name = "showctrl"
+version = "0.1.0"
+description = "Show control daemon for FPP + microcontrollers (relays, servos, DMX, etc.)"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.110",
+    "uvicorn[standard]>=0.29",
+    "pyserial-asyncio>=0.6",
+    "pyserial>=3.5",
+    "pyyaml>=6.0",
+    "pydantic>=2.7",
+    "pydantic-settings>=2.3",
+    "python-socketio[asyncio]>=5.10",
+    "aiofiles>=23.2",
+    "python-multipart>=0.0.6",
+    "jinja2>=3.1",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "pytest-asyncio>=0.23",
+    "ruff>=0.4",
+    "mypy>=1.9",
+]
+
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["showctrl", "showctrl.api", "showctrl.mcu", "showctrl.flash", "showctrl.web"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+lint.select = ["E", "F", "I", "UP", "B", "C4", "ANN", "ARG", "PTH", "T20", "SIM", "RET"]
+lint.ignore = ["ANN101", "ARG001", "ARG002", "PTH118", "PTH123", "SIM103", "T201"]
+format.quote-style = "double"
+
+[tool.mypy]
+python_version = "3.11"
+warn_return_any = true
+warn_unused_ignores = true
+disallow_untyped_defs = true

@@ -1,0 +1,21 @@
+# Light-Show-Control ShowCtrl - Udev rules for auto-detect MCU on USB insertion
+# Install: sudo cp 99-showctrl.rules /etc/udev/rules.d/
+# Then run: sudo udevadm control --reload-rules && sudo udevadm trigger
+
+# Detect CP2102/CP2104 (ESP32 dev board) -> esptool.py flasher
+ACTION=="add", SUBSYSTEM=="block", ATTRS{idVendor}=="10c4", ATTRS{idProduct}=="ea60", CLASS=="usr-systemd.resource", RUN+="/usr/local/bin/mcu-hotplug-esptool %k"
+
+# Detect CH340 (ESP32 dev board) -> esptool.py flasher
+ACTION=="add", SUBSYSTEM=="block", ATTRS{idVendor}=="1a86", ATTRS{idProduct}=="7523", CLASS=="usr-systemd.resource", RUN+="/usr/local/bin/mcu-hotplug-esptool %k"
+
+# Detect Arduino Uno (ATmega328P) -> avrdude flash
+ACTION=="add", SUBSYSTEM=="block", ATTRS{idVendor}=="2341", ATTRS{idProduct}=="0042", CLASS=="usr-systemd.resource", RUN+="/usr/local/bin/mcu-hotplug-arduino %k"
+
+# Detect ESP32-C3 (CH340 CDC) -> espnow bridge or usb transport
+ACTION=="add", SUBSYSTEM=="block", ATTRS{idVendor}=="0x303A", ATTRS{idProduct}=="1001", CLASS=="usr-systemd.resource", RUN+="/usr/local/bin/mcu-hotplug-esptool %k"
+
+# Detect RP2040 (Raspberry Pi Pico) -> rp2040 bootsel
+ACTION=="add", SUBSYSTEM=="block", ATTRS{idVendor}=="2e8a", ATTRS{idProduct}=="0003", CLASS=="usr-systemd.resource", RUN+="/usr/local/bin/mcu-hotplug-rp2040 %k"
+
+# Detect STM32 DFU -> stm32 dfu-util
+ACTION=="add", SUBSYSTEM=="block", ATTRS{idVendor}=="0483", ATTRS{idProduct}=="374B", CLASS=="usr-systemd.resource", RUN+="/usr/local/bin/mcu-hotplug-stm32 %k"

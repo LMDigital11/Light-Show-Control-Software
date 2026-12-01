@@ -1,0 +1,25 @@
+[Unit]
+Description=ShowCtrl - Microcontroller Show Control Daemon
+After=network.target
+
+[Service]
+Type=simple
+User=lewis
+WorkingDirectory=/media/lewis/Seagate Portable Drive/Github/Light-Show-Control-Software
+ExecStart=/usr/bin/python3 -m showctrl
+Restart=always
+RestartSec=5
+Environment=PYTHONUNBUFFERED=1
+
+# Environment variables for config
+Environment=SHOWCTRL_MCU_USB_VID_PID_ALLOWLIST=10c4:ea60,1a86:7523,2341:0042,2e8a:0005,303a:1001,2e8a:0003
+Environment=SHOWCTRL_SYNC_MODE=control
+Environment=SHOWCTRL_WEB_PORT=8000
+
+# Limit resources
+MemoryLimit=500M
+CPUQuota=50%
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
