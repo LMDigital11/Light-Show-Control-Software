@@ -75,6 +75,17 @@ class FlashRequest(BaseModel):
     address: int = 0x10000
 
 
+class FirmwareGenerateRequest(BaseModel):
+    mcu_type: str  # esp32, esp32-s2, esp32-s3, esp32-c3, rp2040, rp2350
+    device_type: str  # relay, servo, led, dmx
+    pin: int
+    wifi_ssid: str = "FPP"
+    wifi_password: str = "falcon"
+    espnow_mode: str = "none"  # none, sender, receiver
+    espnow_channel: int = 1
+    espnow_peer_mac: str = ""
+
+
 class DeviceCreateRequest(BaseModel):
     name: str
     kind: DeviceKind
@@ -388,16 +399,6 @@ def create_app(
         return {"success": result.success, "message": result.message, "output": result.output}
 
     # --- Firmware Generation ---
-    class FirmwareGenerateRequest(BaseModel):
-        mcu_type: str  # esp32, esp32-s2, esp32-s3, esp32-c3, rp2040, rp2350
-        device_type: str  # relay, servo, led, dmx
-        pin: int
-        wifi_ssid: str = "FPP"
-        wifi_password: str = "falcon"
-        espnow_mode: str = "none"  # none, sender, receiver
-        espnow_channel: int = 1
-        espnow_peer_mac: str = ""
-
     @app.post("/api/firmware/generate")
     async def generate_firmware(req: FirmwareGenerateRequest):
         """Generate firmware code based on device configuration."""
