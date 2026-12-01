@@ -25,6 +25,7 @@ from showctrl.flash import (
     RP2040Flasher,
     FlashResult,
 )
+from showctrl.firmware import generator as firmware_generator
 
 logger = logging.getLogger(__name__)
 
@@ -385,6 +386,54 @@ def create_app(
             return {"success": False, "message": f"Unknown method: {req.method}"}
 
         return {"success": result.success, "message": result.message, "output": result.output}
+
+    # --- Firmware Generation ---
+    class FirmwareGenerateRequest(BaseModel):
+        mcu_type: str  # esp32, esp32-s2, esp32-s3, esp32-c3, rp2040, rp2350
+        device_type: str  # relay, servo, led, dmx
+        pin: int
+        wifi_ssid: str = "FPP"
+        wifi_password: str = "falcon"
+        espnow_mode: str = "none"  # none, sender, receiver
+        espnow_channel: int = 1
+        espnow_peer_mac: str = ""
+
+    @app.post("/api/firmware/generate")
+    async def generate_firmware(req: FirmwareGenerateRequest):
+        """Generate firmware code based on device configuration."""
+        try:
+            code, path = firmware_generator.generate_firmware(
+                mcu_type=req.mcu_type,
+                device_type=req.device_type,
+                pin=req.pin,
+                wifi_ssid=req.wifi_ssid,
+                wifi_password=req.wifi_password,
+                espnow_mode=req.espnow_mode,
+                espnow_channel=req.espnow_channel,
+                espnow_peer_mac=req.espnow_peer_mac,
+            )
+            return {
+                "success": True,
+                "message": "Firmware generated",
+                "filename": path.name,
+                "code": code,
+                "path": str(path),
+            }
+        except Exception as e:
+            return {"success": False, "message": str(e)}
+
+    @app.get("/api/firmware/list")
+    async def list_generated_firmware():
+        """List generated firmware files."""
+        files = []
+        for f in firmware_generator.output_dir.glob("*"):
+            if f.is_file():
+                files.append({
+                    "name": f.name,
+                    "path": str(f),
+                    "size": f.stat().st_size,
+                })
+        return {"files": files}
 
     @app.post("/api/mcu/erase")
     async def erase_mcu(port: str):

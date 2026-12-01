@@ -88,6 +88,52 @@
             </div>
         </div>
 
+        <!-- Device Config & Firmware Generation Card -->
+        <div class="card mb-4 rounded-xl border">
+            <div class="flex items-center justify-between">
+                <h2 class="text-lg font-semibold">Device Configuration & Firmware</h2>
+            </div>
+            <div class="mt-3 space-y-3">
+                <div class="grid grid-cols-2 gap-2">
+                    <select id="cfgMcuType" class="select-field">
+                        <option value="">MCU Type</option>
+                        <option value="esp32">ESP32</option>
+                        <option value="esp32-s2">ESP32-S2</option>
+                        <option value="esp32-s3">ESP32-S3</option>
+                        <option value="esp32-c3">ESP32-C3</option>
+                        <option value="rp2040">RP2040</option>
+                        <option value="rp2350">RP2350</option>
+                    </select>
+                    <select id="cfgDeviceType" class="select-field">
+                        <option value="">Device Type</option>
+                        <option value="relay">Relay</option>
+                        <option value="servo">Servo</option>
+                        <option value="led">LED</option>
+                        <option value="dmx">DMX</option>
+                    </select>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <input id="cfgPin" type="number" placeholder="Pin number" class="input-field" min="0" max="40">
+                    <select id="cfgEspNowMode" class="select-field">
+                        <option value="none">No ESP-NOW</option>
+                        <option value="sender">ESP-NOW Sender</option>
+                        <option value="receiver">ESP-NOW Receiver</option>
+                    </select>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <input id="cfgWifiSsid" type="text" placeholder="WiFi SSID (FPP)" class="input-field" value="FPP">
+                    <input id="cfgWifiPass" type="password" placeholder="WiFi Password" class="input-field" value="falcon">
+                </div>
+                <div id="espNowPeerDiv" class="hidden">
+                    <input id="cfgEspNowPeer" type="text" placeholder="ESP-NOW Peer MAC (e.g., AA:BB:CC:DD:EE:FF)" class="input-field w-full">
+                </div>
+                <button id="generateFirmwareBtn" class="btn-primary w-full">
+                    <i class="fa-solid fa-code"></i> Generate Firmware
+                </button>
+                <div id="firmwareOutput" class="text-xs text-muted mt-2"></div>
+            </div>
+        </div>
+
         <!-- MCU Manager Card -->
         <div class="card mb-4 rounded-xl border">
             <div class="flex items-center justify-between">
@@ -492,6 +538,64 @@
                 }
             } catch (e) { console.error('Sync status error:', e); }
         }
+
+        // Firmware generation
+        document.getElementById('cfgEspNowMode').addEventListener('change', (e) => {
+            const peerDiv = document.getElementById('espNowPeerDiv');
+            if (e.target.value !== 'none') {
+                peerDiv.classList.remove('hidden');
+            } else {
+                peerDiv.classList.add('hidden');
+            }
+        });
+
+        document.getElementById('generateFirmwareBtn').addEventListener('click', async () => {
+            const mcuType = document.getElementById('cfgMcuType').value;
+            const deviceType = document.getElementById('cfgDeviceType').value;
+            const pin = parseInt(document.getElementById('cfgPin').value);
+            const espnowMode = document.getElementById('cfgEspNowMode').value;
+            const wifiSsid = document.getElementById('cfgWifiSsid').value;
+            const wifiPass = document.getElementById('cfgWifiPass').value;
+            const espnowPeer = document.getElementById('cfgEspNowPeer').value;
+
+            if (!mcuType || !deviceType || isNaN(pin)) {
+                alert('Please fill in MCU type, device type, and pin number');
+                return;
+            }
+
+            const output = document.getElementById('firmwareOutput');
+            output.innerHTML = '<span class="badge badge-warning">Generating firmware...</span>';
+
+            try {
+                const resp = await fetch('/api/firmware/generate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        mcu_type: mcuType,
+                        device_type: deviceType,
+                        pin: pin,
+                        wifi_ssid: wifiSsid,
+                        wifi_password: wifiPass,
+                        espnow_mode: espnowMode,
+                        espnow_peer_mac: espnowPeer,
+                    })
+                });
+                const result = await resp.json();
+                if (result.success) {
+                    output.innerHTML = '<span class="badge badge-success">Firmware generated: ' + result.filename + '</span>';
+                    // Show the code in a textarea
+                    const codeArea = document.createElement('textarea');
+                    codeArea.className = 'input-field w-full mt-2 font-mono text-xs';
+                    codeArea.rows = 20;
+                    codeArea.value = result.code;
+                    output.appendChild(codeArea);
+                } else {
+                    output.innerHTML = '<span class="badge badge-danger">' + (result.message || 'Generation failed') + '</span>';
+                }
+            } catch (e) {
+                output.innerHTML = '<span class="badge badge-danger">Generation failed: ' + e.message + '</span>';
+            }
+        });
 
         // Init
         updateSyncStatus();
