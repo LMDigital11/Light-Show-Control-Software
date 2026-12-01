@@ -2,6 +2,7 @@
 from __future__ import annotations
 import asyncio
 import logging
+import socket
 import struct
 import time
 from dataclasses import dataclass
@@ -11,6 +12,20 @@ from typing import Callable, Optional
 from showctrl.config import settings
 
 logger = logging.getLogger(__name__)
+
+
+def _create_reuse_socket(port: int, bind: str) -> socket.socket:
+    """Create a UDP socket with SO_REUSEPORT enabled."""
+    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    # SO_REUSEPORT allows multiple processes to bind to same port (Linux 3.9+)
+    try:
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEPORT, 1)
+    except (AttributeError, OSError):
+        # SO_REUSEPORT not available on this platform
+        pass
+    sock.bind((bind, port))
+    return sock
 
 
 class MultiSyncCommand(IntEnum):
@@ -96,12 +111,13 @@ class MultiSyncListener:
     async def start(self) -> None:
         """Start listening for MultiSync packets."""
         loop = asyncio.get_event_loop()
+        sock = _create_reuse_socket(self._port, self._bind)
         self._transport, self._protocol = await loop.create_datagram_endpoint(
             lambda: _MultiSyncProtocol(self),
-            local_addr=(self._bind, self._port),
+            sock=sock,
         )
         self._running = True
-        logger.info(f"MultiSync listener started on {self._bind}:{self._port}")
+        logger.info(f"MultiSync listener started on {self._bind}:{self._port} (SO_REUSEPORT)")
 
     async def stop(self) -> None:
         """Stop listening."""
