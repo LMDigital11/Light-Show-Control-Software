@@ -4,7 +4,7 @@ After=network.target
 
 [Service]
 Type=simple
-User=fpp
+User=root
 WorkingDirectory=/home/fpp/light-show-control
 ExecStart=/home/fpp/light-show-control/venv/bin/python3 -m showctrl
 Restart=always
