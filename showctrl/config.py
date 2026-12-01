@@ -12,23 +12,13 @@ class MCPConfig(BaseSettings):
     # USB settings
     usb_baudrate: int = 115200
     usb_scan_interval: float = 2.0  # seconds
-    usb_vid_pid_allowlist: list[str] = Field(
-        default_factory=lambda: [
-            "10c4:ea60",  # CP2102/CP2104
-            "1a86:7523",  # CH340
-            "2341:0042",  # Arduino
-            "2e8a:0005",  # RP2040 CDC
-            "303a:1001",  # ESP32-S2/S3 USB CDC
-        ]
+    usb_vid_pid_allowlist_str: str = Field(
+        default="10c4:ea60,1a86:7523,2341:0042,2e8a:0005,303a:1001,2e8a:0003"
     )
 
-    @field_validator("usb_vid_pid_allowlist", mode="before")
-    @classmethod
-    def _parse_vid_pid_allowlist(cls, v):
-        """Parse comma-separated string or list from env var."""
-        if isinstance(v, str):
-            return [s.strip() for s in v.split(",") if s.strip()]
-        return v
+    @property
+    def usb_vid_pid_allowlist(self) -> list[str]:
+        return [s.strip() for s in self.usb_vid_pid_allowlist_str.split(",") if s.strip()]
 
     # ESP-NOW settings
     espnow_enabled: bool = True
@@ -100,7 +90,7 @@ class Settings(BaseSettings):
     log: LoggingConfig = Field(default_factory=LoggingConfig)
 
     # Device registry (can also be loaded from separate YAML)
-    devices_file: Path = Path("/etc/showctrl/devices.yaml")
+    devices_file: Path = Path("/home/fpp/.config/showctrl/devices.yaml")
 
 
 settings = Settings()
