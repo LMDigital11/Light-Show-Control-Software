@@ -12,7 +12,6 @@ from pydantic import BaseModel, Field
 
 from .protocol import (
     BoardType,
-    BoardCapability,
     BOARD_CAPABILITIES,
     Command,
     Frame,
